@@ -39,7 +39,7 @@ def login():
             }
             flash(f"Welcome back, {session['user']['name']}!", 'success')
             next_page = request.args.get('next')
-            return redirect(next_page or url_for('students_page'))
+            return redirect(next_page or url_for('dashboard'))
         else:
             flash('Invalid username or password. Please try again.', 'danger')
             return render_template('login.html', active_page='login')
@@ -56,8 +56,36 @@ def logout():
 @app.route('/')
 def index():
     if session.get('user'):
-        return redirect(url_for('students_page'))
+        return redirect(url_for('dashboard'))
     return redirect(url_for('login'))
+
+# ----------------- Dashboard Route -----------------
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    # Gather statistics
+    books = list(book_dao.findAll())
+    students = student_dao.findAllStudents()
+    librarians = librarian_dao.findAllLibrarians()
+    publishers = publisher_dao.findAllPublishers()
+    issues = issue_dao.findAllIssues()
+    
+    active_issues = [i for i in issues if i.get('status') == 'Issued']
+    available_books = sum(1 for b in books if int(b.get('available_quantity', 0)) > 0)
+    
+    stats = {
+        'total_books': len(books),
+        'available_books': available_books,
+        'active_issues': len(active_issues),
+        'total_students': len(students),
+        'total_librarians': len(librarians),
+        'total_publishers': len(publishers)
+    }
+    
+    # Get recent issues (last 10)
+    recent_issues = sorted(issues, key=lambda x: x.get('issue_date', ''), reverse=True)[:10]
+    
+    return render_template('dashboard.html', stats=stats, recent_issues=recent_issues, active_page='dashboard')
 
 # ----------------- Students Routes -----------------
 @app.route('/students')

@@ -1,27 +1,81 @@
-# Book Manager
+# 📚 Library Management System
 
-- A powerful Library Book Management System that offers a user-friendly interface and efficient functionality.
-- Utilizing the power of Python, it allows for easy management of all book records, including the ability to create new entries, read and search existing ones with multiple filters, update and edit them, and delete them as needed.
-- Its seamless interface enables the user to manage their collections with ease and precision, increasing their productivity and streamlining their workflow.
-- Robust exception handling capabilities to deal with potential issues such as database redundancy, duplication, and preventing unwanted information overrides.
+A modern, full-featured **Library Management System** built with Python Flask, featuring a premium dark-themed web interface with glassmorphism design.
 
-## Getting started
+## ✨ Features
 
-Prerequisites:
-- Python 3.8+ installed
+- **📊 Dashboard** — Real-time overview with statistics cards, quick actions, and recent activity
+- **📖 Books Management** — Add, edit, delete, search books with ISBN, publisher, pricing, and stock tracking
+- **🤝 Issue & Return** — Issue books to students, track due dates, process returns with availability management
+- **🏢 Publishers** — Manage publisher records with contact info and location
+- **🎓 Students** — Student registration and management with ID auto-generation
+- **👤 Librarians** — Staff management with shift scheduling
+- **🔐 Authentication** — Secure login system with role-based access (Admin / Librarian)
+- **🔍 Search** — Real-time client-side search filtering on all data tables
 
-Install dependencies:
+## 🚀 Getting Started
+
+### Prerequisites
+- Python 3.8+
+
+### Installation
 
 ```bash
+# Clone the repository
+git clone https://github.com/aryaman0406/BookManger.git
+cd BookManger
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Run the application
+python app.py
 ```
 
-Run the app:
+The app will be available at **http://localhost:5000**
 
-```bash
-python main_menu.py
+### Demo Credentials
+
+| Role      | Username    | Password      |
+|-----------|-------------|---------------|
+| Admin     | `admin`     | `admin123`    |
+| Librarian | `librarian` | `password123` |
+
+## 🛠️ Tech Stack
+
+- **Backend**: Python, Flask
+- **Frontend**: HTML5, CSS3 (Dark Glassmorphism Theme), JavaScript
+- **Database**: File-based JSON storage (no MongoDB required)
+- **Icons**: Font Awesome 6
+- **Typography**: Inter (Google Fonts)
+
+## 📁 Project Structure
+
+```
+BookManager/
+├── app.py                  # Flask application & routes
+├── pymongo_connector.py    # File-based data storage engine
+├── book_dao.py             # Book data access operations
+├── student_dao.py          # Student data access operations
+├── librarian_dao.py        # Librarian data access operations
+├── publisher_dao.py        # Publisher data access operations
+├── issue_dao.py            # Book issue/return operations
+├── data.json               # Persistent data storage
+├── requirements.txt        # Python dependencies
+├── templates/              # Jinja2 HTML templates
+│   ├── layout.html         # Base layout with sidebar navigation
+│   ├── dashboard.html      # Dashboard with stats & activity
+│   ├── login.html          # Authentication page
+│   ├── books.html          # Books management
+│   ├── students.html       # Students management
+│   ├── librarians.html     # Librarians management
+│   ├── publishers.html     # Publishers management
+│   └── issues.html         # Issue & Return management
+└── static/
+    └── css/
+        └── style.css       # Premium dark theme stylesheet
 ```
 
-Notes:
-- This version uses a local file `data.json` to persist books and publishers.
-- If `colorama` is installed the menu will show colored output; otherwise it falls back to plain text.
+## 📄 License
+
+This project is licensed under the Apache License 2.0 — see the [LICENSE](LICENSE) file for details.

@@ -2,11 +2,11 @@
 
 {% block title %}Login - Library Management System{% endblock %}
 
-{% block content %}
+{% block login_content %}
 <div class="login-wrapper">
     <div class="login-card">
-        <h2><i class="fa-solid fa-book-bookmark" style="color: var(--primary-blue);"></i> Welcome Back</h2>
-        <p>Sign in to manage library inventory, students, & staff</p>
+        <h2><i class="fa-solid fa-book-bookmark"></i> Welcome Back</h2>
+        <p>Sign in to manage library inventory, students, &amp; staff</p>
         
         <form action="{{ url_for('login') }}" method="POST">
             <div class="form-group">

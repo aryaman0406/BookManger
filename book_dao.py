@@ -8,10 +8,6 @@ from pymongo_connector import collection_publisher
 
 def insertPublisher(name, phone, city):
     success, message = publisher_dao.insertPublisher(name, phone, city)
-    if success:
-        print("Publisher was successfully added to the database")
-    else:
-        print(f"Error: {message}")
     return success, message
 
 
@@ -20,12 +16,10 @@ def insertPublisher(name, phone, city):
 def insertBook(ISBN, title, year, published_by, previous_edition, price, quantity=5):
     # Checking if the book already exists:
     if collection_book.count_documents({ "ISBN": ISBN }) > 0:
-        print("Error: Book already exists with that ISBN! Returning back to the main menu.")
         return False, "Book already exists with that ISBN."
 
     # Fixing the null cases
     if not ISBN or ISBN.lower() == "null":
-        print("Error: Book ISBN name can't be null.")
         return False, "ISBN is required."
     if title and (title.lower() == "null" or title == ""):
         title = None
@@ -59,7 +53,6 @@ def insertBook(ISBN, title, year, published_by, previous_edition, price, quantit
         "available_quantity": qty_val
     }
     collection_book.insert_one(doc)
-    print("Book was successfully added to the database")
     return True, "Book added successfully."
 
 # 3. ------------------- Edit a Book -------------------
@@ -68,7 +61,6 @@ def insertBook(ISBN, title, year, published_by, previous_edition, price, quantit
 def editBookISBN(oldISBN, newISBN):
     # Checking if the new ISBN already exists:
     if collection_book.count_documents({ "ISBN": newISBN }) > 0:
-        print("Error: Book already exists with that ISBN! Returning back to the main menu.")
         return
 
     # Fixing the null case
