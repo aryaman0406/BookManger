@@ -1,0 +1,208 @@
+{% extends 'layout.html' %}
+
+{% block title %}Books - Library Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-book"></i> Books Management</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Manage book inventory, publishers, quantities, and pricing.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="text" id="bookSearchInput" onkeyup="filterBooksTable()" placeholder="Search books..." class="form-control" style="width: 240px;">
+        <button class="btn btn-primary" onclick="openAddBookModal()">
+            <i class="fa-solid fa-plus"></i> Add New Book
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <table class="table" id="booksTable">
+        <thead>
+            <tr>
+                <th>ISBN</th>
+                <th>Title</th>
+                <th>Year</th>
+                <th>Publisher</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Availability</th>
+                <th style="width: 160px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if books %}
+                {% for book in books %}
+                <tr>
+                    <td><strong>{{ book.ISBN }}</strong></td>
+                    <td>{{ book.title }}</td>
+                    <td>{{ book.year or '-' }}</td>
+                    <td>{{ book.published_by or '-' }}</td>
+                    <td>${{ "%.2f"|format(book.price|float) if book.price else '0.00' }}</td>
+                    <td><strong>{{ book.available_quantity if book.available_quantity is not none else book.quantity|default(5) }}</strong> / {{ book.quantity|default(5) }}</td>
+                    <td>
+                        {% set avail = book.available_quantity if book.available_quantity is not none else book.quantity|default(5) %}
+                        {% if avail|int > 0 %}
+                            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Available ({{ avail }})</span>
+                        {% else %}
+                            <span class="badge badge-danger"><i class="fa-solid fa-circle-xmark"></i> Out of Stock</span>
+                        {% endif %}
+                    </td>
+                    <td class="actions-cell">
+                        <button class="btn btn-warning btn-sm" 
+                                onclick="openEditBookModal('{{ book.ISBN|e }}', '{{ book.title|e }}', '{{ book.year|e }}', '{{ book.published_by|e }}', '{{ book.price|e }}', '{{ book.quantity|default(5) }}')">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <form action="{{ url_for('delete_book', isbn=book.ISBN) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete book: {{ book.title|e }} ({{ book.ISBN }})?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="8" class="empty-state">
+                        <i class="fa-solid fa-book-open" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                        No books found in the database. Click <strong>"Add New Book"</strong> to add one.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Book Modal -->
+<div id="addBookModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-book-medical"></i> Add New Book</h3>
+            <button class="close-btn" onclick="closeAddBookModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_book') }}" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="add_isbn">ISBN *</label>
+                    <input type="text" id="add_isbn" name="isbn" class="form-control" required placeholder="e.g., 978-0132350884">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_title">Book Title *</label>
+                    <input type="text" id="add_title" name="title" class="form-control" required placeholder="Enter book title">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_year">Publication Year</label>
+                    <input type="number" id="add_year" name="year" class="form-control" placeholder="e.g., 2024">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_publisher">Publisher</label>
+                    <input type="text" id="add_publisher" name="published_by" list="publisher_list" class="form-control" placeholder="Select or type publisher">
+                    <datalist id="publisher_list">
+                        {% if publishers %}
+                            {% for pub in publishers %}
+                                <option value="{{ pub.name }}">
+                            {% endfor %}
+                        {% endif %}
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_price">Price ($)</label>
+                    <input type="number" step="0.01" id="add_price" name="price" class="form-control" placeholder="e.g., 29.99">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_quantity">Total Copies (Quantity) *</label>
+                    <input type="number" id="add_quantity" name="quantity" class="form-control" min="1" value="5" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAddBookModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Book</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Book Modal -->
+<div id="editBookModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-pen-to-square"></i> Edit Book</h3>
+            <button class="close-btn" onclick="closeEditBookModal()">&times;</button>
+        </div>
+        <form id="editBookForm" method="POST">
+            <div class="modal-body">
+                <input type="hidden" id="old_isbn" name="old_isbn">
+                <div class="form-group">
+                    <label class="form-label" for="edit_isbn">ISBN *</label>
+                    <input type="text" id="edit_isbn" name="isbn" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_title">Book Title *</label>
+                    <input type="text" id="edit_title" name="title" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_year">Publication Year</label>
+                    <input type="number" id="edit_year" name="year" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_publisher">Publisher</label>
+                    <input type="text" id="edit_publisher" name="published_by" list="publisher_list" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_price">Price ($)</label>
+                    <input type="number" step="0.01" id="edit_price" name="price" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_quantity">Total Copies (Quantity)</label>
+                    <input type="number" id="edit_quantity" name="quantity" class="form-control" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEditBookModal()">Cancel</button>
+                <button type="submit" class="btn btn-warning"><i class="fa-solid fa-save"></i> Update Book</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddBookModal() {
+        document.getElementById('addBookModal').classList.add('show');
+    }
+    function closeAddBookModal() {
+        document.getElementById('addBookModal').classList.remove('show');
+    }
+    function openEditBookModal(isbn, title, year, publisher, price, quantity) {
+        document.getElementById('old_isbn').value = isbn;
+        document.getElementById('edit_isbn').value = isbn;
+        document.getElementById('edit_title').value = title;
+        document.getElementById('edit_year').value = year;
+        document.getElementById('edit_publisher').value = publisher;
+        document.getElementById('edit_price').value = price;
+        document.getElementById('edit_quantity').value = quantity || 5;
+        document.getElementById('editBookForm').action = "/books/edit/" + encodeURIComponent(isbn);
+        document.getElementById('editBookModal').classList.add('show');
+    }
+    function closeEditBookModal() {
+        document.getElementById('editBookModal').classList.remove('show');
+    }
+
+    function filterBooksTable() {
+        const query = document.getElementById('bookSearchInput').value.toLowerCase();
+        const trs = document.querySelectorAll('#booksTable tbody tr');
+        trs.forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            tr.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    window.onclick = function(event) {
+        const addModal = document.getElementById('addBookModal');
+        const editModal = document.getElementById('editBookModal');
+        if (event.target === addModal) closeAddBookModal();
+        if (event.target === editModal) closeEditBookModal();
+    };
+</script>
+{% endblock %}

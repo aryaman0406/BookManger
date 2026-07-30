@@ -1,0 +1,156 @@
+{% extends 'layout.html' %}
+
+{% block title %}Issue & Return Books - Library Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-hand-holding-hand"></i> Issue & Return Books</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Issue available books to registered students, track due dates, and process returns.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="text" id="issueSearchInput" onkeyup="filterIssuesTable()" placeholder="Search transactions..." class="form-control" style="width: 240px;">
+        <button class="btn btn-primary" onclick="openIssueModal()">
+            <i class="fa-solid fa-plus"></i> Issue New Book
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <table class="table" id="issuesTable">
+        <thead>
+            <tr>
+                <th>Issue ID</th>
+                <th>Student</th>
+                <th>Book Title & ISBN</th>
+                <th>Issue Date</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th style="width: 140px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if issues %}
+                {% for issue in issues %}
+                <tr>
+                    <td><strong>{{ issue.issue_id }}</strong></td>
+                    <td>
+                        <div><strong>{{ issue.student_name }}</strong></div>
+                        <small style="color: var(--text-muted);">{{ issue.student_id }}</small>
+                    </td>
+                    <td>
+                        <div><strong>{{ issue.book_title }}</strong></div>
+                        <small style="color: var(--text-muted);">ISBN: {{ issue.isbn }}</small>
+                    </td>
+                    <td>{{ issue.issue_date }}</td>
+                    <td>{{ issue.due_date }}</td>
+                    <td>
+                        {% if issue.status == 'Returned' %}
+                            <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Returned ({{ issue.return_date }})</span>
+                        {% else %}
+                            <span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Issued</span>
+                        {% endif %}
+                    </td>
+                    <td class="actions-cell">
+                        {% if issue.status == 'Issued' %}
+                        <form action="{{ url_for('return_book_route', issue_id=issue.issue_id) }}" method="POST" style="display:inline;">
+                            <button type="submit" class="btn btn-success btn-sm" onclick="return confirm('Confirm return for {{ issue.book_title|e }}?');">
+                                <i class="fa-solid fa-arrow-rotate-left"></i> Return
+                            </button>
+                        </form>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.85rem;">Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="7" class="empty-state">
+                        <i class="fa-solid fa-inbox" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                        No book transactions recorded yet. Click <strong>"Issue New Book"</strong> to issue a book.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Issue Book Modal -->
+<div id="issueModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-book-bookmark"></i> Issue Book to Student</h3>
+            <button class="close-btn" onclick="closeIssueModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('issue_book_route') }}" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="student_id">Select Student *</label>
+                    {% if students %}
+                        <select name="student_id" id="student_id" class="form-control" required>
+                            <option value="">-- Choose a Student --</option>
+                            {% for student in students %}
+                                <option value="{{ student.student_id }}">{{ student.name }} ({{ student.student_id }})</option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <p style="color: var(--danger-color); font-size: 0.85rem;">No students found. Please add a student first.</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="isbn">Select Available Book *</label>
+                    {% if books %}
+                        <select name="isbn" id="isbn" class="form-control" required>
+                            <option value="">-- Choose a Book --</option>
+                            {% for book in books %}
+                                <option value="{{ book.ISBN }}">{{ book.title }} (Avail: {{ book.available_quantity }} / {{ book.quantity|default(5) }})</option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <p style="color: var(--danger-color); font-size: 0.85rem;">No books with available copies found.</p>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="due_date">Due Date</label>
+                    <input type="date" id="due_date" name="due_date" class="form-control">
+                    <small style="color: var(--text-muted);">Defaults to 14 days from today if left blank.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeIssueModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary" {% if not students or not books %}disabled{% endif %}>
+                    <i class="fa-solid fa-check"></i> Issue Book
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openIssueModal() {
+        document.getElementById('issueModal').classList.add('show');
+    }
+    function closeIssueModal() {
+        document.getElementById('issueModal').classList.remove('show');
+    }
+
+    function filterIssuesTable() {
+        const query = document.getElementById('issueSearchInput').value.toLowerCase();
+        const trs = document.querySelectorAll('#issuesTable tbody tr');
+        trs.forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            tr.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    window.onclick = function(event) {
+        const modal = document.getElementById('issueModal');
+        if (event.target === modal) closeIssueModal();
+    };
+</script>
+{% endblock %}

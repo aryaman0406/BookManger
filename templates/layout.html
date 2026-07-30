@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Library Management System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- Dark Navbar -->
+    <nav class="navbar">
+        <a href="{{ url_for('books_page') }}" class="navbar-brand">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Library</span>Manager
+        </a>
+
+        {% if session.get('user') %}
+        <ul class="navbar-nav">
+            <li>
+                <a href="{{ url_for('books_page') }}" class="nav-link {% if active_page == 'books' %}active{% endif %}">
+                    <i class="fa-solid fa-book"></i> Books
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('issues_page') }}" class="nav-link {% if active_page == 'issues' %}active{% endif %}">
+                    <i class="fa-solid fa-hand-holding-hand"></i> Issue & Return
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('publishers_page') }}" class="nav-link {% if active_page == 'publishers' %}active{% endif %}">
+                    <i class="fa-solid fa-building-columns"></i> Publishers
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('students_page') }}" class="nav-link {% if active_page == 'students' %}active{% endif %}">
+                    <i class="fa-solid fa-graduation-cap"></i> Students
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('librarians_page') }}" class="nav-link {% if active_page == 'librarians' %}active{% endif %}">
+                    <i class="fa-solid fa-id-card"></i> Librarians
+                </a>
+            </li>
+        </ul>
+
+        <div class="user-info">
+            <span><i class="fa-solid fa-user-circle"></i> {{ session.get('user').get('name') }} ({{ session.get('user').get('role') }})</span>
+            <a href="{{ url_for('logout') }}" class="logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+        </div>
+        {% else %}
+        <ul class="navbar-nav">
+            <li>
+                <a href="{{ url_for('login') }}" class="nav-link {% if active_page == 'login' %}active{% endif %}">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </a>
+            </li>
+        </ul>
+        {% endif %}
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="close-btn" onclick="this.parentElement.remove();">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2026 Library Management System. All rights reserved.</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,157 @@
+{% extends 'layout.html' %}
+
+{% block title %}Publishers - Library Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-building-columns"></i> Publishers Management</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">View, add, update, and manage book publishers.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="text" id="publisherSearchInput" onkeyup="filterPublishersTable()" placeholder="Search publishers..." class="form-control" style="width: 240px;">
+        <button class="btn btn-primary" onclick="openAddPublisherModal()">
+            <i class="fa-solid fa-plus"></i> Add New Publisher
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <table class="table" id="publishersTable">
+        <thead>
+            <tr>
+                <th>Publisher Name</th>
+                <th>Phone Number</th>
+                <th>City / Location</th>
+                <th style="width: 160px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if publishers %}
+                {% for pub in publishers %}
+                <tr>
+                    <td><strong>{{ pub.name }}</strong></td>
+                    <td>{{ pub.phone or '-' }}</td>
+                    <td>{{ pub.city or '-' }}</td>
+                    <td class="actions-cell">
+                        <button class="btn btn-warning btn-sm" 
+                                onclick="openEditPublisherModal('{{ pub.name|e }}', '{{ pub.phone|e }}', '{{ pub.city|e }}')">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <form action="{{ url_for('delete_publisher', name=pub.name) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete publisher {{ pub.name|e }}?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="4" class="empty-state">
+                        <i class="fa-solid fa-building-circle-exclamation" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                        No publishers found in the database. Click <strong>"Add New Publisher"</strong> to register one.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Publisher Modal -->
+<div id="addPublisherModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-building-circle-check"></i> Add New Publisher</h3>
+            <button class="close-btn" onclick="closeAddPublisherModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_publisher') }}" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="add_pub_name">Publisher Name *</label>
+                    <input type="text" id="add_pub_name" name="name" class="form-control" required placeholder="e.g., O'Reilly Media">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_pub_phone">Phone Number</label>
+                    <input type="text" id="add_pub_phone" name="phone" class="form-control" placeholder="e.g., +1-800-998-9938">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_pub_city">City / Headquarters</label>
+                    <input type="text" id="add_pub_city" name="city" class="form-control" placeholder="e.g., Sebastopol, CA">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAddPublisherModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Publisher</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Publisher Modal -->
+<div id="editPublisherModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-pen-to-square"></i> Edit Publisher</h3>
+            <button class="close-btn" onclick="closeEditPublisherModal()">&times;</button>
+        </div>
+        <form id="editPublisherForm" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="edit_pub_name">Publisher Name *</label>
+                    <input type="text" id="edit_pub_name" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_pub_phone">Phone Number</label>
+                    <input type="text" id="edit_pub_phone" name="phone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_pub_city">City / Headquarters</label>
+                    <input type="text" id="edit_pub_city" name="city" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEditPublisherModal()">Cancel</button>
+                <button type="submit" class="btn btn-warning"><i class="fa-solid fa-save"></i> Update Publisher</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddPublisherModal() {
+        document.getElementById('addPublisherModal').classList.add('show');
+    }
+    function closeAddPublisherModal() {
+        document.getElementById('addPublisherModal').classList.remove('show');
+    }
+    function openEditPublisherModal(name, phone, city) {
+        document.getElementById('edit_pub_name').value = name;
+        document.getElementById('edit_pub_phone').value = phone;
+        document.getElementById('edit_pub_city').value = city;
+        document.getElementById('editPublisherForm').action = "/publishers/edit/" + encodeURIComponent(name);
+        document.getElementById('editPublisherModal').classList.add('show');
+    }
+    function closeEditPublisherModal() {
+        document.getElementById('editPublisherModal').classList.remove('show');
+    }
+
+    function filterPublishersTable() {
+        const query = document.getElementById('publisherSearchInput').value.toLowerCase();
+        const trs = document.querySelectorAll('#publishersTable tbody tr');
+        trs.forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            tr.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    window.onclick = function(event) {
+        const addModal = document.getElementById('addPublisherModal');
+        const editModal = document.getElementById('editPublisherModal');
+        if (event.target === addModal) closeAddPublisherModal();
+        if (event.target === editModal) closeEditPublisherModal();
+    };
+</script>
+{% endblock %}

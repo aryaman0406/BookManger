@@ -1,0 +1,170 @@
+{% extends 'layout.html' %}
+
+{% block title %}Students - Library Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-graduation-cap"></i> Students Management</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">View, add, edit, and remove student records.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="text" id="studentSearchInput" onkeyup="filterStudentsTable()" placeholder="Search students..." class="form-control" style="width: 240px;">
+        <button class="btn btn-primary" onclick="openAddStudentModal()">
+            <i class="fa-solid fa-plus"></i> Add New Student
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <table class="table" id="studentsTable">
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>Student Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th style="width: 160px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if students %}
+                {% for student in students %}
+                <tr>
+                    <td><strong>{{ student.student_id }}</strong></td>
+                    <td>{{ student.name }}</td>
+                    <td>{{ student.email or '-' }}</td>
+                    <td>{{ student.phone or '-' }}</td>
+                    <td class="actions-cell">
+                        <button class="btn btn-warning btn-sm" 
+                                onclick="openEditStudentModal('{{ student.student_id }}', '{{ student.name|e }}', '{{ student.email|e }}', '{{ student.phone|e }}')">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <form action="{{ url_for('delete_student', student_id=student.student_id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete student {{ student.name|e }} ({{ student.student_id }})?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        <i class="fa-solid fa-user-slash" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                        No students found in the database. Click <strong>"Add New Student"</strong> to create one.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Student Modal -->
+<div id="addStudentModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-user-plus"></i> Add New Student</h3>
+            <button class="close-btn" onclick="closeAddStudentModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_student') }}" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="add_student_id">Student ID (Optional)</label>
+                    <input type="text" id="add_student_id" name="student_id" class="form-control" placeholder="Auto-generated if left blank (e.g., STU104)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_name">Student Name *</label>
+                    <input type="text" id="add_name" name="name" class="form-control" required placeholder="Enter student full name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_email">Email Address</label>
+                    <input type="email" id="add_email" name="email" class="form-control" placeholder="e.g., student@university.edu">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_phone">Phone Number</label>
+                    <input type="text" id="add_phone" name="phone" class="form-control" placeholder="e.g., 555-0199">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAddStudentModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Student</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div id="editStudentModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-user-pen"></i> Edit Student</h3>
+            <button class="close-btn" onclick="closeEditStudentModal()">&times;</button>
+        </div>
+        <form id="editStudentForm" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="edit_student_id">Student ID</label>
+                    <input type="text" id="edit_student_id" class="form-control" readonly style="background-color: #f1f5f9; cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_name">Student Name *</label>
+                    <input type="text" id="edit_name" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_email">Email Address</label>
+                    <input type="email" id="edit_email" name="email" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_phone">Phone Number</label>
+                    <input type="text" id="edit_phone" name="phone" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEditStudentModal()">Cancel</button>
+                <button type="submit" class="btn btn-warning"><i class="fa-solid fa-save"></i> Update Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddStudentModal() {
+        document.getElementById('addStudentModal').classList.add('show');
+    }
+    function closeAddStudentModal() {
+        document.getElementById('addStudentModal').classList.remove('show');
+    }
+    function openEditStudentModal(id, name, email, phone) {
+        document.getElementById('edit_student_id').value = id;
+        document.getElementById('edit_name').value = name;
+        document.getElementById('edit_email').value = email;
+        document.getElementById('edit_phone').value = phone;
+        document.getElementById('editStudentForm').action = "/students/edit/" + encodeURIComponent(id);
+        document.getElementById('editStudentModal').classList.add('show');
+    }
+    function closeEditStudentModal() {
+        document.getElementById('editStudentModal').classList.remove('show');
+    }
+
+    function filterStudentsTable() {
+        const query = document.getElementById('studentSearchInput').value.toLowerCase();
+        const trs = document.querySelectorAll('#studentsTable tbody tr');
+        trs.forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            tr.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    // Close modal on click outside
+    window.onclick = function(event) {
+        const addModal = document.getElementById('addStudentModal');
+        const editModal = document.getElementById('editStudentModal');
+        if (event.target === addModal) closeAddStudentModal();
+        if (event.target === editModal) closeEditStudentModal();
+    };
+</script>
+{% endblock %}
+

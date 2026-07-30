@@ -1,0 +1,179 @@
+{% extends 'layout.html' %}
+
+{% block title %}Librarians - Library Management System{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="fa-solid fa-id-card"></i> Librarians Management</h1>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Manage library staff members, contact information, and duty shifts.</p>
+    </div>
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <input type="text" id="librarianSearchInput" onkeyup="filterLibrariansTable()" placeholder="Search staff..." class="form-control" style="width: 240px;">
+        <button class="btn btn-primary" onclick="openAddLibrarianModal()">
+            <i class="fa-solid fa-user-plus"></i> Add New Librarian
+        </button>
+    </div>
+</div>
+
+<div class="table-card">
+    <table class="table" id="librariansTable">
+        <thead>
+            <tr>
+                <th>Librarian ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Shift / Role</th>
+                <th style="width: 160px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if librarians %}
+                {% for lib in librarians %}
+                <tr>
+                    <td><strong>{{ lib.librarian_id }}</strong></td>
+                    <td>{{ lib.name }}</td>
+                    <td>{{ lib.email or '-' }}</td>
+                    <td>{{ lib.phone or '-' }}</td>
+                    <td><span style="background: #e2e8f0; color: #334155; padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600;">{{ lib.shift or 'Full-Time' }}</span></td>
+                    <td class="actions-cell">
+                        <button class="btn btn-warning btn-sm" 
+                                onclick="openEditLibrarianModal('{{ lib.librarian_id }}', '{{ lib.name|e }}', '{{ lib.email|e }}', '{{ lib.phone|e }}', '{{ lib.shift|e }}')">
+                            <i class="fa-solid fa-pen"></i> Edit
+                        </button>
+                        <form action="{{ url_for('delete_librarian', librarian_id=lib.librarian_id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete librarian {{ lib.name|e }} ({{ lib.librarian_id }})?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fa-solid fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% else %}
+                <tr>
+                    <td colspan="6" class="empty-state">
+                        <i class="fa-solid fa-id-badge" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+                        No librarians found in the database. Click <strong>"Add New Librarian"</strong> to register staff.
+                    </td>
+                </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Librarian Modal -->
+<div id="addLibrarianModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-user-plus"></i> Add New Librarian</h3>
+            <button class="close-btn" onclick="closeAddLibrarianModal()">&times;</button>
+        </div>
+        <form action="{{ url_for('add_librarian') }}" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="add_lib_id">Librarian ID (Optional)</label>
+                    <input type="text" id="add_lib_id" name="librarian_id" class="form-control" placeholder="Auto-generated if blank (e.g., LIB103)">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_lib_name">Librarian Name *</label>
+                    <input type="text" id="add_lib_name" name="name" class="form-control" required placeholder="Enter full name">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_lib_email">Email Address</label>
+                    <input type="email" id="add_lib_email" name="email" class="form-control" placeholder="e.g., staff@library.org">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_lib_phone">Phone Number</label>
+                    <input type="text" id="add_lib_phone" name="phone" class="form-control" placeholder="e.g., 555-0205">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="add_lib_shift">Shift / Work Schedule</label>
+                    <input type="text" id="add_lib_shift" name="shift" class="form-control" placeholder="e.g., Morning (8 AM - 4 PM)">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAddLibrarianModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> Save Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Librarian Modal -->
+<div id="editLibrarianModal" class="modal-backdrop">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title"><i class="fa-solid fa-user-gear"></i> Edit Librarian</h3>
+            <button class="close-btn" onclick="closeEditLibrarianModal()">&times;</button>
+        </div>
+        <form id="editLibrarianForm" method="POST">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="edit_lib_id">Librarian ID</label>
+                    <input type="text" id="edit_lib_id" class="form-control" readonly style="background-color: #f1f5f9; cursor: not-allowed;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_lib_name">Librarian Name *</label>
+                    <input type="text" id="edit_lib_name" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_lib_email">Email Address</label>
+                    <input type="email" id="edit_lib_email" name="email" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_lib_phone">Phone Number</label>
+                    <input type="text" id="edit_lib_phone" name="phone" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="edit_lib_shift">Shift / Work Schedule</label>
+                    <input type="text" id="edit_lib_shift" name="shift" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeEditLibrarianModal()">Cancel</button>
+                <button type="submit" class="btn btn-warning"><i class="fa-solid fa-save"></i> Update Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function openAddLibrarianModal() {
+        document.getElementById('addLibrarianModal').classList.add('show');
+    }
+    function closeAddLibrarianModal() {
+        document.getElementById('addLibrarianModal').classList.remove('show');
+    }
+    function openEditLibrarianModal(id, name, email, phone, shift) {
+        document.getElementById('edit_lib_id').value = id;
+        document.getElementById('edit_lib_name').value = name;
+        document.getElementById('edit_lib_email').value = email;
+        document.getElementById('edit_lib_phone').value = phone;
+        document.getElementById('edit_lib_shift').value = shift;
+        document.getElementById('editLibrarianForm').action = "/librarians/edit/" + encodeURIComponent(id);
+        document.getElementById('editLibrarianModal').classList.add('show');
+    }
+    function closeEditLibrarianModal() {
+        document.getElementById('editLibrarianModal').classList.remove('show');
+    }
+
+    function filterLibrariansTable() {
+        const query = document.getElementById('librarianSearchInput').value.toLowerCase();
+        const trs = document.querySelectorAll('#librariansTable tbody tr');
+        trs.forEach(tr => {
+            const text = tr.textContent.toLowerCase();
+            tr.style.display = text.includes(query) ? '' : 'none';
+        });
+    }
+
+    window.onclick = function(event) {
+        const addModal = document.getElementById('addLibrarianModal');
+        const editModal = document.getElementById('editLibrarianModal');
+        if (event.target === addModal) closeAddLibrarianModal();
+        if (event.target === editModal) closeEditLibrarianModal();
+    };
+</script>
+{% endblock %}
